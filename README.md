@@ -1,5 +1,7 @@
 # BSTM ELOS — Evolutionary Learning Operating System (v0.1, no AI)
 
+Status: [OPERATIONAL] — real users/Intelligence : https://bstm-elos.vercel.app
+
 A field intelligence app for the BSTM 100 Trials. Runs entirely in the browser,
 works fully offline, stores everything on-device (IndexedDB), and exports
 Markdown that matches the ELOS `02_trial_intelligence/BSTM-100T-XXX.md` format
