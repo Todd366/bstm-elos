@@ -37,4 +37,10 @@ function requireApiKey(req, res) {
   return true;
 }
 
-module.exports = { requireApiKey };
+const PUBLIC_CLIENT_EVENT_SOURCES = new Set(["marketplace", "flowledger"]);
+
+function isPublicClientEventSource(source) {
+  return PUBLIC_CLIENT_EVENT_SOURCES.has(source);
+}
+
+module.exports = { requireApiKey, isPublicClientEventSource };
