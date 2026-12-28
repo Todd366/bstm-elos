@@ -21,4 +21,11 @@ jobs:
         with:
           node-version: 22
       - name: Run API security tests
-        run: node --test tests/*.test.js
+        run: |
+          node --test tests/*.test.js
+          node --check api/_lib/auth.js
+          node --check api/_lib/cors.js
+          node --check api/events.js
+          node --check api/receive-audit.js
+          node --check api/feedback.js
+          node --check api/outcomes.js
