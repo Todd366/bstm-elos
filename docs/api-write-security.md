@@ -25,7 +25,7 @@ To preserve their existing event delivery without pretending browser events are 
 - `marketplace`
 - `flowledger`
 
-Those events are size-limited to 32 KiB, schema-checked, stored with `metadata.ingestionTrust = UNVERIFIED_CLIENT`, `confidence = null`, and `status = UNVERIFIED`. Their source labels are client-supplied and therefore are not proof of identity. They must not be used as verified evidence or trusted outcomes.
+Those events are size-limited to 32 KiB, schema-checked, stored with `metadata.ingestionTrust = UNVERIFIED_CLIENT`, `confidence = null`, and the existing `RECEIVED` status for schema compatibility. Their source labels are client-supplied and therefore are not proof of identity. They must not be used as verified evidence or trusted outcomes.
 
 All other event sources, including server-side `cablink` and `bstm-activation`, require the shared key and are marked `SERVER_AUTHENTICATED` after the guard succeeds.
 
