@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { requireApiKey } = require("../api/_lib/auth");
+const { requireApiKey, isPublicClientEventSource } = require("../api/_lib/auth");
 const { applyCors } = require("../api/_lib/cors");
 
 function responseRecorder() {
@@ -79,4 +79,13 @@ test("CORS preflight permits the shared-key header without executing the write",
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["Access-Control-Allow-Headers"], "Content-Type, x-elos-api-key");
   assert.equal(res.ended, true);
+});
+
+test("only known browser producers use the unverified client-event path", () => {
+  assert.equal(isPublicClientEventSource("marketplace"), true);
+  assert.equal(isPublicClientEventSource("flowledger"), true);
+  assert.equal(isPublicClientEventSource("cablink"), false);
+  assert.equal(isPublicClientEventSource("bstm-activation"), false);
+  assert.equal(isPublicClientEventSource("business-health-audit"), false);
+  assert.equal(isPublicClientEventSource("unknown"), false);
 });
