@@ -1,44 +1,50 @@
 # ELOS write API security
 
-## Server-to-server write endpoints
+## Authenticated server-to-server write endpoints
 
-These endpoints use the shared-secret guard in `api/_lib/auth.js`:
+These endpoints require the shared-secret guard in `api/_lib/auth.js`:
 
 - `POST /api/receive-audit`
-- `POST /api/events`
 - `POST /api/feedback`
 - `POST /api/outcomes`
+- `POST /api/events` for server-side producer sources
 
-Each producer must send `x-elos-api-key`. The receiver now fails closed:
+Server producers send `x-elos-api-key`. The receiver fails closed:
 - `503` when `ELOS_INGEST_KEY` is missing or shorter than 32 characters.
 - `401` when the header is missing or does not match.
 - Success only when the supplied key matches. Comparison uses Node's timing-safe byte comparison.
 
-CORS preflight allows the `x-elos-api-key` header. The secret must remain server-side; never put it in browser JavaScript or a `NEXT_PUBLIC_*` variable.
+CORS preflight permits the `x-elos-api-key` header. The secret must remain server-side; never put it in browser JavaScript or a `NEXT_PUBLIC_*` variable.
 
-## Staged rollout — do not merge/deploy until every producer is ready
+## Browser event compatibility
 
-The current production ELOS deployment has historically allowed writes when the key is unset. This branch intentionally changes that behaviour. Deploying the receiver before configuring the secret and migrating every producer will cause protected writes to return 503 or 401.
+Marketplace and FlowLedger currently send `POST /api/events` directly from browser code. A server secret cannot safely be embedded in those clients.
 
-Known producer source identifiers in `receive-audit` include:
-- `business-health-audit`
-- `cablink`
-- `flowledger`
+To preserve their existing event delivery without pretending browser events are authenticated, the branch keeps only these exact source labels on a separate low-trust path:
+
 - `marketplace`
+- `flowledger`
 
-The current Health Audit integration is being prepared to send the header from its server-side API. The remaining producers' actual deployment configuration and header support must be verified before rollout; do not infer that they are ready.
+Those events are size-limited to 32 KiB, schema-checked, stored with `metadata.ingestionTrust = UNVERIFIED_CLIENT`, `confidence = null`, and `status = UNVERIFIED`. Their source labels are client-supplied and therefore are not proof of identity. They must not be used as verified evidence or trusted outcomes.
 
-Recommended rollout:
-1. Inventory every caller of the protected write endpoints, including non-audit producers.
-2. Add server-side header support to each producer without exposing the key to browsers.
-3. Generate one high-entropy secret in a password/secret manager; configure the same value as server-only `ELOS_INGEST_KEY` in ELOS and each producer deployment.
-4. Validate authenticated requests and missing/wrong-key rejection in preview/staging.
-5. Deploy producer updates and receiver in a coordinated window.
-6. Monitor 401/503 responses and confirm expected ingestion from each producer.
+All other event sources, including server-side `cablink` and `bstm-activation`, require the shared key and are marked `SERVER_AUTHENTICATED` after the guard succeeds.
+
+This low-trust path preserves the existing browser integrations, but it is not a substitute for distributed rate limiting. A shared rate-limit store remains a follow-up security requirement.
 
 ## Separate public trial-save route
 
 `POST /api/save-trial` is currently called directly by the browser-based ELOS trial form and does not use the shared-secret guard. A server secret cannot safely be added to that browser call. It remains a separate public ingestion surface and needs a user/session-authenticated or other abuse-resistant design before it can be treated as protected. This branch does not silently break the existing browser trial-save workflow.
+
+## Staged rollout — do not merge/deploy until every producer is ready
+
+1. Inventory every ELOS write producer and verify its server-side header support.
+2. Generate a high-entropy secret in a password/secret manager; do not commit or paste it into source files.
+3. Configure the same `ELOS_INGEST_KEY` as a server-only variable in ELOS and each server-side producer deployment.
+4. Update CabLink and Activation to require their server-side key before attempting protected events.
+5. Confirm Marketplace and FlowLedger events are labelled unverified and cannot affect trusted evidence/outcome calculations.
+6. Validate valid requests, missing/incorrect key rejection, payload limits, and normal event delivery in preview/staging.
+7. Deploy producer updates and the ELOS receiver in a coordinated window.
+8. Monitor 401/503 responses and confirm expected ingestion from every producer.
 
 ## Test
 
@@ -48,4 +54,4 @@ Run:
 node --test tests/*.test.js
 ```
 
-The tests cover missing configuration, short configuration, missing/wrong/mismatched-length credentials, successful authentication, and CORS preflight.
+The tests cover missing configuration, short configuration, missing/wrong/mismatched-length credentials, successful authentication, CORS preflight, and the browser-source allowlist.
