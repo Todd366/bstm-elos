@@ -255,6 +255,4 @@ over a new standalone file for anything read-only.
 A prior version of this tracked document contained a plaintext ingestion credential. It has been redacted from this branch's current file. Treat that credential as compromised and rotate it anywhere it may have been configured. Updating this file does not erase the value from existing Git history; history cleanup would require a separately reviewed repository-history rewrite. Do not reuse the old value.
 
 
-## Security follow-up — credential exposure
 
-A prior version of this tracked document contained a plaintext ingestion credential. It has been redacted from this branch's current file. Treat that credential as compromised and rotate it anywhere it may have been configured. Updating this file does not erase the value from existing Git history; history cleanup would require a separately reviewed repository-history rewrite. Do not reuse the old value.
