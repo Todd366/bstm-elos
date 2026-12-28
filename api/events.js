@@ -74,7 +74,7 @@ module.exports = async function handler(req, res) {
       ...(publicClient ? { ingestionTrust: "UNVERIFIED_CLIENT" } : { ingestionTrust: "SERVER_AUTHENTICATED" }),
     },
     confidence: publicClient ? null : (typeof body.confidence === "number" ? body.confidence : null),
-    status: publicClient ? "UNVERIFIED" : "RECEIVED",
+    status: "RECEIVED",
   };
 
   const result = await store.insertEvent(event);
