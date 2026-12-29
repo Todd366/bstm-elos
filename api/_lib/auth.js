@@ -1,33 +1,46 @@
+const { timingSafeEqual } = require("node:crypto");
+
 /**
- * Shared-secret auth for write endpoints (receive-audit, events, outcomes,
- * feedback, save-trial). Read-only endpoints stay public — they power the
- * Command Center dashboard and other apps' read access.
+ * Shared-secret authentication for server-to-server ELOS write endpoints.
  *
- * Fails OPEN (allows the request through, logs a warning) if
- * ELOS_INGEST_KEY is not yet set in the environment, so existing producer
- * apps (business-health-audit, cablink, flowledger, marketplace) keep
- * working uninterrupted until they're each updated to send the header.
- * Once ELOS_INGEST_KEY is set, it is fully enforced.
+ * ELOS_INGEST_KEY is mandatory. Missing server configuration fails closed
+ * with 503; missing or incorrect caller credentials fail with 401.
  *
- * Producer apps send: header "x-elos-api-key: <the key>"
- *
- * Returns true if the request is authorized (or auth isn't configured yet).
- * Writes a 401 response and returns false if a key IS configured and the
- * request's key doesn't match.
+ * Producers send: x-elos-api-key: <shared secret>
  */
 function requireApiKey(req, res) {
   const expected = process.env.ELOS_INGEST_KEY;
-  if (!expected) {
-    console.warn("ELOS_INGEST_KEY not set — write endpoint is currently UNAUTHENTICATED. Set it in Vercel env vars to lock this down.");
-    return true;
+
+  if (typeof expected !== "string" || expected.length < 32) {
+    console.error("ELOS_INGEST_KEY is missing or too short; refusing write request.");
+    res.status(503).json({ error: "Write endpoint authentication is not configured." });
+    return false;
   }
 
-  const provided = req.headers["x-elos-api-key"];
-  if (provided !== expected) {
+  const provided = req?.headers?.["x-elos-api-key"];
+  if (typeof provided !== "string") {
     res.status(401).json({ error: "Missing or invalid x-elos-api-key header." });
     return false;
   }
+
+  const expectedBytes = Buffer.from(expected, "utf8");
+  const providedBytes = Buffer.from(provided, "utf8");
+  const matches =
+    expectedBytes.length === providedBytes.length &&
+    timingSafeEqual(expectedBytes, providedBytes);
+
+  if (!matches) {
+    res.status(401).json({ error: "Missing or invalid x-elos-api-key header." });
+    return false;
+  }
+
   return true;
 }
 
-module.exports = { requireApiKey };
+const PUBLIC_CLIENT_EVENT_SOURCES = new Set(["marketplace", "flowledger"]);
+
+function isPublicClientEventSource(source) {
+  return PUBLIC_CLIENT_EVENT_SOURCES.has(source);
+}
+
+module.exports = { requireApiKey, isPublicClientEventSource };

@@ -117,13 +117,9 @@ POST /api/outcomes
   from `elos_observations` (early curl testing, not real data).
 
 ## To fully enable write-endpoint auth (do this when ready — not urgent)
-1. Set `ELOS_INGEST_KEY` in Vercel (Production + Preview) to:
-   `s8eNcwIWyjDDtqJV5x0TSoJAzUtIhEETUOFk6KCkeSw`
-   (or generate your own — any long random string works)
-2. Update whichever app(s) call `receive-audit`/`events`/`outcomes`/`feedback`
-   (business-health-audit, cablink, flowledger, marketplace) to send header:
-   `x-elos-api-key: s8eNcwIWyjDDtqJV5x0TSoJAzUtIhEETUOFk6KCkeSw`
-3. Until step 1 is done, these endpoints remain open (by design, logged).
+1. Generate a new high-entropy `ELOS_INGEST_KEY` in a secret manager and set it in Vercel (Production + Preview). Do not reuse the previously committed value; treat it as compromised and rotate it.
+2. Update each server-side producer to send `x-elos-api-key` from its server-only environment variable. Never embed the secret in browser code.
+3. The fail-closed receiver branch is not deployed yet. Do not deploy it until all server-side producers have been migrated and tested.
 
 ## Also check in Vercel (cleanup, low priority)
 - `ELOS_API_URL` — appears unused by anything in this repo now; confirm no
@@ -252,3 +248,11 @@ Fixed by consolidation, not by cutting features:
 **Lesson for future phases:** check function count before adding new API
 files. Rule of thumb — prefer adding a `resource` case to `api/read/[resource].js`
 over a new standalone file for anything read-only.
+
+
+## Security follow-up — credential exposure
+
+A prior version of this tracked document contained a plaintext ingestion credential. It has been redacted from this branch's current file. Treat that credential as compromised and rotate it anywhere it may have been configured. Updating this file does not erase the value from existing Git history; history cleanup would require a separately reviewed repository-history rewrite. Do not reuse the old value.
+
+
+
